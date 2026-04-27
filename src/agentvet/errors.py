@@ -15,17 +15,17 @@ class ToolArgError(Exception):
     Attributes:
         tool: Name of the tool that rejected the args.
         validation_error: The validator's error string.
-        args: The args that were rejected.
+        attempted_args: The args that were rejected (renamed from args to avoid BaseException.args conflict).
     """
 
-    def __init__(self, tool_name: str, validation_error: str, args: Any) -> None:
+    def __init__(self, tool_name: str, validation_error: str, attempted_args: Any) -> None:
         super().__init__(
             "agentvet: invalid args for tool '" + tool_name + "' -- " + validation_error
         )
         self.name = "ToolArgError"
         self.tool = tool_name
         self.validation_error = validation_error
-        self.args = args
+        self.attempted_args = attempted_args
 
     def to_llm_feedback(self) -> str:
         """Return a string suitable for the LLM to read and retry with.

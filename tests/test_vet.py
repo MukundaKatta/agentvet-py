@@ -26,7 +26,7 @@ def test_vet_raises_tool_arg_error_when_invalid():
     err = exc.value
     assert err.tool == "hello"
     assert "should be str" in err.validation_error
-    assert err.args == {"name": 42}
+    assert err.attempted_args == {"name": 42}
 
 
 def test_vet_on_error_can_substitute_value():
