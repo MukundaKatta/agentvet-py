@@ -18,7 +18,9 @@ class ToolArgError(Exception):
         attempted_args: The args that were rejected (renamed from args to avoid BaseException.args conflict).
     """
 
-    def __init__(self, tool_name: str, validation_error: str, attempted_args: Any) -> None:
+    def __init__(
+        self, tool_name: str, validation_error: str, attempted_args: Any
+    ) -> None:
         super().__init__(
             "agentvet: invalid args for tool '" + tool_name + "' -- " + validation_error
         )

@@ -68,6 +68,11 @@ def test_shape_invalid_spec_raises():
         adapters.shape("not a dict")  # type: ignore[arg-type]
 
 
+def test_shape_non_string_type_spec_raises():
+    with pytest.raises(TypeError):
+        adapters.shape({"age": int})  # type: ignore[dict-item]
+
+
 # --- fn -------------------------------------------------------------------
 
 
@@ -127,3 +132,53 @@ def test_pydantic_adapter_rejects_non_pydantic_class():
 
     with pytest.raises(TypeError):
         adapters.pydantic(Plain)
+
+
+# --- zod (safeParse-style shim) -------------------------------------------
+
+
+class _FakeIssue:
+    def __init__(self, path, message):
+        self.path = path
+        self.message = message
+
+
+class _FakeError:
+    def __init__(self, issues):
+        self.issues = issues
+
+
+class _FakeResult:
+    def __init__(self, success, data=None, error=None):
+        self.success = success
+        self.data = data
+        self.error = error
+
+
+def test_zod_adapter_success():
+    class Schema:
+        def safeParse(self, args):
+            return _FakeResult(success=True, data=args)
+
+    v = adapters.zod(Schema())
+    r = v({"x": 1})
+    assert r == {"valid": True, "value": {"x": 1}}
+
+
+def test_zod_adapter_failure_reports_issues():
+    class Schema:
+        def safeParse(self, args):
+            return _FakeResult(
+                success=False,
+                error=_FakeError([_FakeIssue(["age"], "Expected number")]),
+            )
+
+    v = adapters.zod(Schema())
+    r = v({"age": "nope"})
+    assert r["valid"] is False
+    assert "age: Expected number" in r["error"]
+
+
+def test_zod_adapter_rejects_non_safeparse():
+    with pytest.raises(TypeError):
+        adapters.zod(object())

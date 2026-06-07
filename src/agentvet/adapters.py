@@ -11,7 +11,7 @@ Zero deps for ``shape``/``fn``. ``pydantic`` is an optional extra
 
 from __future__ import annotations
 
-from typing import Any, Callable, Mapping, Optional, Union
+from typing import Any, Callable, Mapping, Union
 
 
 class _Adapters:
@@ -34,6 +34,14 @@ class _Adapters:
         """
         if not isinstance(spec, Mapping):
             raise TypeError("adapters.shape: spec must be a mapping (dict)")
+        for key, type_spec in spec.items():
+            if not isinstance(type_spec, str):
+                raise TypeError(
+                    "adapters.shape: type for field '"
+                    + str(key)
+                    + "' must be a string (e.g. 'str', 'int', 'str?'), got "
+                    + type(type_spec).__name__
+                )
 
         def validator(args):
             if not isinstance(args, Mapping):
@@ -65,7 +73,9 @@ class _Adapters:
     @staticmethod
     def fn(
         predicate: Callable[[Any], bool],
-        error_builder: Union[str, Callable[[Any], str]] = "arguments did not pass predicate",
+        error_builder: Union[
+            str, Callable[[Any], str]
+        ] = "arguments did not pass predicate",
     ) -> Callable[[Any], dict]:
         """Predicate adapter for ad-hoc validation.
 
@@ -142,9 +152,15 @@ class _Adapters:
             if success is None and isinstance(r, dict):
                 success = r.get("success")
             if success:
-                data = getattr(r, "data", None) if not isinstance(r, dict) else r.get("data")
+                data = (
+                    getattr(r, "data", None)
+                    if not isinstance(r, dict)
+                    else r.get("data")
+                )
                 return {"valid": True, "value": data}
-            error = getattr(r, "error", None) if not isinstance(r, dict) else r.get("error")
+            error = (
+                getattr(r, "error", None) if not isinstance(r, dict) else r.get("error")
+            )
             issues = getattr(error, "issues", None) or getattr(error, "errors", None)
             if not issues and isinstance(error, dict):
                 issues = error.get("issues") or error.get("errors")
@@ -152,8 +168,14 @@ class _Adapters:
                 return {"valid": False, "error": str(error)}
             parts = []
             for i in issues:
-                path = i.get("path") if isinstance(i, dict) else getattr(i, "path", None)
-                msg = i.get("message") if isinstance(i, dict) else getattr(i, "message", "invalid")
+                path = (
+                    i.get("path") if isinstance(i, dict) else getattr(i, "path", None)
+                )
+                msg = (
+                    i.get("message")
+                    if isinstance(i, dict)
+                    else getattr(i, "message", "invalid")
+                )
                 loc = ".".join(str(p) for p in (path or [])) or "<args>"
                 parts.append(loc + ": " + str(msg))
             return {"valid": False, "error": "; ".join(parts)}
